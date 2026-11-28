@@ -88,6 +88,16 @@ To turn it on, in your Supabase project:
 
 Keep it **off** in the separate test project, because the data-isolation test signs up accounts and uses them straight away.
 
+## Keeping the database awake
+
+Supabase pauses a free project after about a week with no activity. While it's paused, every page waits on a database that isn't there and logging in fails, until someone presses **Restore project** in the Supabase dashboard.
+
+To stop that, Vercel calls `/api/keep-alive` once a day (the schedule is in `vercel.json`). It runs one tiny read that can't see anyone's data, which is enough for Supabase to count the project as active. Only Vercel's job can call it: it checks a secret.
+
+To switch it on, in Vercel go to **Settings → Environment Variables** and add `CRON_SECRET` for Production, set to a long random value (for example, the output of `openssl rand -hex 32`). Then redeploy. Vercel sends that secret with every scheduled call; anyone else gets "Unauthorized". The secret goes in Vercel only, never in this repo. You can see each run under **Settings → Cron Jobs**.
+
+This only keeps the live database awake. The separate test project can still pause; restore it from the dashboard before running `npm test`.
+
 ## Where things are
 
 | Path | What's there |
@@ -97,6 +107,7 @@ Keep it **off** in the separate test project, because the data-isolation test si
 | `app/components/` | Shared pieces: buttons, grouped lists, forms, the tab bar, the "are you sure?" alert |
 | `lib/` | Plain functions with no database: rewards math, dashboard stats, best card, missed rewards, card presets, validation |
 | `lib/supabase/`, `proxy.ts` | Connecting to Supabase and keeping signed-out visitors out of private pages |
+| `app/api/keep-alive/`, `vercel.json` | The daily call that keeps the database from pausing |
 | `supabase/migrations/` | The SQL for every table and privacy rule |
 | `supabase/data-isolation.test.ts`, `lib/*.test.ts` | The tests. Screenshots of each required test failing, then passing, are in `docs/screenshots/` |
 | `prompts/` | The prompt log for each pull request |
